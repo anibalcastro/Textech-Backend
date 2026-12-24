@@ -122,21 +122,10 @@ class ReportesController extends Controller
                 ->where('op.id', $id_pedido)
                 ->first();
 
-            // 4. Renderizar la vista
-            $html = View::make('detalle_pedido', [
-                'encabezadoPedido' => $encabezadoPedido,
-                'detalle' => $detallePedido,
-                'factura' => $facturaPedido
-            ])->render();
-
-            // 5. Configurar DomPDF
-            $options = new Options();
-            $options->set('isHtml5ParserEnabled', true);
-            $options->set('isPhpEnabled', true);
-            $dompdf = new Dompdf($options);
-            $dompdf->loadHtml($html);
-            $dompdf->setPaper('A4', 'portrait');
-            $dompdf->render();
+            // 4. Crear la orden directamente sobre el lienzo A4.
+            $ordenPdf = (new \App\Services\OrdenPdf())->generar(
+                $encabezadoPedido, $detallePedido, $facturaPedido, public_path('Logojpg.jpg')
+            );
 
             // 6. Sanitizar nombre del archivo
             $nombreEmpresa = str_replace(' ', '_', $encabezadoPedido->nombre_empresa);
@@ -144,8 +133,16 @@ class ReportesController extends Controller
             $rutaArchivo = 'reportes/' . $nombreArchivo;
 
             // 7. Guardar el archivo
-            $pdfContent = $dompdf->output();
-            Storage::disk('reportes')->put($nombreArchivo, $pdfContent);
+            if (!Storage::disk('reportes')->put($nombreArchivo, $ordenPdf['pdf'])) {
+                throw new \RuntimeException('No se pudo guardar el PDF de la orden.');
+            }
+            if (app()->environment('local')) {
+                \Illuminate\Support\Facades\Log::info('Textech: PDF de orden generado', [
+                    'filas' => $ordenPdf['filas'],
+                    'paginas' => $ordenPdf['paginas'],
+                    'pico_MiB' => round(memory_get_peak_usage(true) / 1048576, 1),
+                ]);
+            }
 
             // 8. Generar URL
             $urlDescarga = url('storage/' . $rutaArchivo);
@@ -527,56 +524,32 @@ class ReportesController extends Controller
     /**Pdf de saldos pendientes */
     public function saldosPendientes()
     {
-        $saldoPendiente = 0;
-
         $resultadoDB = DB::table('orden_pedido as op')
             ->leftJoin('facturas as f', 'f.id', '=', 'op.id_factura')
             ->leftJoin('empresas as e', 'e.id', '=', 'op.id_empresa')
             ->select('op.titulo', 'e.nombre_empresa', 'f.monto', 'f.saldo_restante', 'op.created_at')
             ->where('f.saldo_restante', '<>', 0)
-            ->get();
-
-        foreach ($resultadoDB as $item) {
-            $saldoPendiente += $item->saldo_restante;
-        }
+            ->cursor();
 
         $fechaActual = Carbon::now('America/Costa_Rica');
-
-
-        // Renderizar la vista Blade y obtener su contenido HTML
-        $html = View::make('saldos_pendientes', [
-            'saldos' => $resultadoDB,
-            'fechaActual' => $fechaActual,
-            'totalSaldo' => $saldoPendiente
-        ])->render();
-
-        $options = new Options();
-        $options->set('isHtml5ParserEnabled', true);
-
-        // Inicializar Dompdf
-        $dompdf = new Dompdf($options);
-
-        // Cargar el HTML en Dompdf
-        $dompdf->loadHtml($html);
-
-        // Establecer el tamaño del papel y la orientación
-        $dompdf->setPaper('A4', 'landscape');
-
-        // Renderizar el PDF
-        $dompdf->render();
+        $reporte = (new \App\Services\SaldosPdf())->generar(
+            $resultadoDB, (string) $fechaActual, public_path('Logojpg.jpg')
+        );
 
         $nombreArchivo = 'ReporteSaldosPendientes.pdf';
-
-        $pdfContent = $dompdf->output();
-
-        // Guardar el PDF temporalmente en el servidor
-        $rutaArchivo = 'reportes/' . $nombreArchivo; // ruta en el nuevo sistema de archivos
-        Storage::disk('reportes')->put($nombreArchivo, $pdfContent);
-
-        // Construir la URL del archivo para descargar
+        $rutaArchivo = 'reportes/' . $nombreArchivo;
+        if (!Storage::disk('reportes')->put($nombreArchivo, $reporte['pdf'])) {
+            throw new \RuntimeException('No se pudo guardar el PDF de saldos pendientes.');
+        }
+        if (app()->environment('local')) {
+            \Illuminate\Support\Facades\Log::info('Textech: PDF de saldos generado', [
+                'filas' => $reporte['filas'],
+                'paginas' => $reporte['paginas'],
+                'pico_MiB' => round(memory_get_peak_usage(true) / 1048576, 1),
+            ]);
+        }
         $urlDescarga = url('storage/' . $rutaArchivo);
 
-        // Devolver la URL del archivo para descargar
         return response()->json([
             'download_url' => $urlDescarga,
             'nombreArchivo' => $nombreArchivo,
