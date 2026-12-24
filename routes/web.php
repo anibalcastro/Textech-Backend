@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\ClientesController;
 |
 */
 
-Route::get('/mostrar-inventario', [InventarioController::class, 'mostrarInventario']);
+Route::get('/mostrar-inventario', [InventarioController::class, 'mostrarInventario'])
+    ->middleware(['jwt.auth', \App\Http\Middleware\PermisoTextech::class.':ver']);
 
 
