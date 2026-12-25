@@ -13,6 +13,10 @@ class ProductosController extends Controller
     //
     public function index()
     {
+        if (request()->query('listado') === '1') {
+            return \App\Services\ListadoTextec::consultar('productos', request());
+        }
+
         return ProductosResource::collection(Productos::all());
     }
 

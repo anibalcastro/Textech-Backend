@@ -57,7 +57,7 @@ class ReportesController extends Controller
         $dompdf = new Dompdf($options);
 
         // Cargar el HTML en Dompdf
-        $dompdf->loadHtml($html);
+        \App\Services\EstiloPdfTextec::cargar($dompdf, $html);
 
         // Establecer el tamaño del papel y la orientación
         $dompdf->setPaper('A4', 'portrait');
@@ -66,6 +66,7 @@ class ReportesController extends Controller
 
         // Renderizar el PDF
         $dompdf->render();
+        \App\Services\EstiloPdfTextec::pie($dompdf);
 
         $pdfContent = $dompdf->output();
 
@@ -205,7 +206,7 @@ class ReportesController extends Controller
             $dompdf = new Dompdf($options);
 
             // Cargar el HTML en Dompdf
-            $dompdf->loadHtml($html);
+            \App\Services\EstiloPdfTextec::cargar($dompdf, $html);
 
             // Establecer el tamaño del papel y la orientación
             $dompdf->setPaper('A4', 'portrait');
@@ -214,6 +215,7 @@ class ReportesController extends Controller
 
             // Renderizar el PDF
             $dompdf->render();
+            \App\Services\EstiloPdfTextec::pie($dompdf);
 
 
             $pdfContent = $dompdf->output();
@@ -282,7 +284,7 @@ class ReportesController extends Controller
         $dompdf = new Dompdf($options);
 
         // Cargar el HTML en Dompdf
-        $dompdf->loadHtml($html);
+        \App\Services\EstiloPdfTextec::cargar($dompdf, $html);
 
         // Establecer el tamaño del papel y la orientación
         $dompdf->setPaper('A4', 'portrait');
@@ -291,6 +293,7 @@ class ReportesController extends Controller
 
         // Renderizar el PDF
         $dompdf->render();
+        \App\Services\EstiloPdfTextec::pie($dompdf);
 
         $pdfContent = $dompdf->output();
 
@@ -347,13 +350,14 @@ class ReportesController extends Controller
             $dompdf = new Dompdf($options);
 
             // Cargar el HTML en Dompdf
-            $dompdf->loadHtml($html);
+            \App\Services\EstiloPdfTextec::cargar($dompdf, $html);
 
             // Establecer el tamaño del papel y la orientación
             $dompdf->setPaper('A4', 'landscape');
 
             // Renderizar el PDF
             $dompdf->render();
+            \App\Services\EstiloPdfTextec::pie($dompdf);
 
             // Obtener el contenido del PDF
             $pdfContent = $dompdf->output();
@@ -414,7 +418,7 @@ class ReportesController extends Controller
         $dompdf = new Dompdf($options);
 
         // Cargar el HTML en Dompdf
-        $dompdf->loadHtml($html);
+        \App\Services\EstiloPdfTextec::cargar($dompdf, $html);
 
         // Establecer el tamaño del papel y la orientación
         $dompdf->setPaper('A4', 'landscape');
@@ -423,6 +427,7 @@ class ReportesController extends Controller
 
         // Renderizar el PDF
         $dompdf->render();
+        \App\Services\EstiloPdfTextec::pie($dompdf);
 
         $pdfContent = $dompdf->output();
 
@@ -479,13 +484,14 @@ class ReportesController extends Controller
         $dompdf = new Dompdf($options);
 
         // Cargar el HTML en Dompdf
-        $dompdf->loadHtml($html);
+        \App\Services\EstiloPdfTextec::cargar($dompdf, $html);
 
         // Establecer el tamaño del papel y la orientación
         $dompdf->setPaper('A4', 'landscape');
 
         // Renderizar el PDF
         $dompdf->render();
+        \App\Services\EstiloPdfTextec::pie($dompdf);
 
         $nombreArchivo = 'Inventario.pdf';
 
@@ -599,13 +605,14 @@ class ReportesController extends Controller
         $dompdf = new Dompdf($options);
 
         // Cargar el HTML en Dompdf
-        $dompdf->loadHtml($html);
+        \App\Services\EstiloPdfTextec::cargar($dompdf, $html);
 
         // Establecer el tamaño del papel y la orientación
         $dompdf->setPaper('A4', 'landscape');
 
         // Renderizar el PDF
         $dompdf->render();
+        \App\Services\EstiloPdfTextec::pie($dompdf);
 
         $nombreArchivo = 'ReporteMejoresProductos.pdf';
 
@@ -692,13 +699,14 @@ class ReportesController extends Controller
         $dompdf = new Dompdf($options);
 
         // Cargar el HTML en Dompdf
-        $dompdf->loadHtml($html);
+        \App\Services\EstiloPdfTextec::cargar($dompdf, $html);
 
         // Establecer el tamaño del papel y la orientación
         $dompdf->setPaper('A4', 'landscape');
 
         // Renderizar el PDF
         $dompdf->render();
+        \App\Services\EstiloPdfTextec::pie($dompdf);
 
         $nombreArchivo = 'ReporteVentas.pdf';
 

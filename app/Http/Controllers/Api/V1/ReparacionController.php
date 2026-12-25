@@ -19,6 +19,10 @@ class ReparacionController extends Controller
     /**Método para observar todas las reparacion con detalles */
     public function index()
     {
+        if (request()->query('listado') === '1') {
+            return \App\Services\ListadoTextec::consultar('reparaciones', request());
+        }
+
         $reparacionConDetalles = ReparacionPrendas::with('detalleReparacion')->latest()->get();
 
         return response()->json([

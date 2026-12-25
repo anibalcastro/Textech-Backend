@@ -17,6 +17,10 @@ class ClientesController extends Controller
      */
     public function index()
     {
+        if (request()->query('listado') === '1') {
+            return \App\Services\ListadoTextec::consultar('clientes', request());
+        }
+
         return ClientesResource::collection(Clientes::all());
     }
 

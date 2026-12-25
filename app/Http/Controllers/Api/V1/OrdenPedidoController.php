@@ -17,6 +17,10 @@ class OrdenPedidoController extends Controller
 {
     public function index()
     {
+        if (request()->query('listado') === '1') {
+            return \App\Services\ListadoTextec::consultar('ordenes', request());
+        }
+
         $ordenesConDetalles = OrdenPedido::with('detalles')->latest()->get();
 
         return response()->json([

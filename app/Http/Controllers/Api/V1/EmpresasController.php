@@ -15,6 +15,10 @@ class EmpresasController extends Controller
     /**Funcion retorna todos los datos de la tabla empresas */
     public function index()
     {
+        if (request()->query('listado') === '1') {
+            return \App\Services\ListadoTextec::consultar('empresas', request());
+        }
+
         return EmpresasResource::collection(Empresas::all());
     }
 
