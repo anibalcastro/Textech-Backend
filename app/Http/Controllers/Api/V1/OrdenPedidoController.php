@@ -523,20 +523,19 @@ class OrdenPedidoController extends Controller
      */
     public function cantidadOrdenEstado()
     {
-        $ordenes = OrdenPedido::all();
-        $cantidad_taller = 0;
-        $cantidad_entrega_tienda = 0;
-        $cantidad_entrega_cliente = 0;
+        // HEX distingue mayúsculas y espacios igual que la comparación estricta anterior.
+        $totales = OrdenPedido::query()
+            ->selectRaw('HEX(estado) AS clave_estado, COUNT(*) AS cantidad')
+            ->groupBy('clave_estado')
+            ->toBase()
+            ->pluck('cantidad', 'clave_estado');
 
-        foreach ($ordenes as $orden) {
-            if ($orden->estado === "Taller") {
-                $cantidad_taller++;
-            } elseif ($orden->estado === "Entrega Tienda") {
-                $cantidad_entrega_tienda++;
-            } elseif ($orden->estado === "Entregada al cliente") {
-                $cantidad_entrega_cliente++;
-            }
-        }
+        $cantidadPorEstado = static fn (string $estado): int =>
+            (int) $totales->get(strtoupper(bin2hex($estado)), 0);
+
+        $cantidad_taller = $cantidadPorEstado('Taller');
+        $cantidad_entrega_tienda = $cantidadPorEstado('Entrega Tienda');
+        $cantidad_entrega_cliente = $cantidadPorEstado('Entregada al cliente');
 
         return response()->json([
             "cantidad_taller" => $cantidad_taller,

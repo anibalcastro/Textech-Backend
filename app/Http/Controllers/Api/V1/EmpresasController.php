@@ -150,8 +150,7 @@ class EmpresasController extends Controller
 
     public function cantidadEmpresas()
     {
-        $empresas = Empresas::all();
-        $cantidad = count($empresas);
+        $cantidad = Empresas::count();
 
         return response()->json([
             'cant_empresas' => $cantidad,

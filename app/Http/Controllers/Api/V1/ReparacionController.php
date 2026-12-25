@@ -472,27 +472,21 @@ class ReparacionController extends Controller
     /**Cantidad de reparaciones, por estado*/
     public function cantidadReparacion()
     {
-        $reparaciones = ReparacionPrendas::all();
+        // HEX distingue mayúsculas y espacios igual que la comparación estricta anterior.
+        $totales = ReparacionPrendas::query()
+            ->selectRaw('HEX(estado) AS clave_estado, COUNT(*) AS cantidad')
+            ->groupBy('clave_estado')
+            ->toBase()
+            ->pluck('cantidad', 'clave_estado');
 
-        $cantidad_pendientes = 0; //Reparaciones pendientes
-        $cantidad_proceso = 0; //Reparaciones en proceso
-        $cantidad_listos = 0; //Reparaciones listas
-        $cantidad_entregados = 0; //Reparaciones entregadas
-        $cantidad_anulados = 0; //Reparaciones anuladas
+        $cantidadPorEstado = static fn (string $estado): int =>
+            (int) $totales->get(strtoupper(bin2hex($estado)), 0);
 
-        foreach ($reparaciones as $reparacion) {
-            if ($reparacion->estado === "Pendiente") {
-                $cantidad_pendientes++;
-            } elseif ($reparacion->estado === "En Proceso") {
-                $cantidad_proceso++;
-            } elseif ($reparacion->estado === "Listo") {
-                $cantidad_listos++;
-            } elseif ($reparacion->estado === "Entregado") {
-                $cantidad_entregados++;
-            } elseif ($reparacion->estado === "Anulada") {
-                $cantidad_anulados++;
-            }
-        }
+        $cantidad_pendientes = $cantidadPorEstado('Pendiente');
+        $cantidad_proceso = $cantidadPorEstado('En Proceso');
+        $cantidad_listos = $cantidadPorEstado('Listo');
+        $cantidad_entregados = $cantidadPorEstado('Entregado');
+        $cantidad_anulados = $cantidadPorEstado('Anulada');
 
         $cantidad_reparaciones = $cantidad_pendientes + $cantidad_proceso + $cantidad_listos + $cantidad_entregados;
 

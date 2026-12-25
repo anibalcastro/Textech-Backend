@@ -142,8 +142,7 @@ class ProductosController extends Controller
 
     /**Retorna la cantidad de productos en la base de datos */
     public function cantidadProductos(){
-        $productos = Productos::all();
-        $cantidadProductos = count($productos);
+        $cantidadProductos = Productos::count();
 
         return response()->json([
             'cantidad' => $cantidadProductos,
