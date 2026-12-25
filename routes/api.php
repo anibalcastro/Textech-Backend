@@ -302,7 +302,11 @@ Route::get('v1/modificar/estado/trabajo/{id}', [SemanaController::class, 'cambia
 //Archivos
 Route::post('v1/files/upload-file', [ArchivosController::class, 'store'])
     ->middleware(['jwt.auth', \App\Http\Middleware\PermisoTextech::class.':editar']);
-Route::delete('v1/files/delete/{name}', [ArchivosController::class, 'delete'])
-    ->middleware(['jwt.auth', \App\Http\Middleware\PermisoTextech::class.':administrar']);
+Route::delete('v1/files/delete/{id}', [ArchivosController::class, 'delete'])
+    ->whereNumber('id')->middleware(['jwt.auth', \App\Http\Middleware\PermisoTextech::class.':administrar']);
 
 
+
+Route::get('v1/files/descarga/{orderId}/{id}', [ArchivosController::class, 'descargar'])
+    ->whereNumber('orderId')->whereNumber('id')
+    ->middleware(['jwt.auth', \App\Http\Middleware\PermisoTextech::class.':editar']);

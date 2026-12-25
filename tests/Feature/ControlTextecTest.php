@@ -25,7 +25,7 @@ final class ControlTextecTest extends TestCase
             $action = explode(':',$rules[0])[1];
             foreach (array_diff($route->methods(),['HEAD']) as $method) {
                 $delete = $method==='DELETE' || preg_match('~/(anular|eliminar)(/|$)~',$uri);
-                $read = $method==='GET' && !$delete && !preg_match('~/(modificar|pizarra|tela|pdf|reporte-inventario|reporte-clientes|mediciones-clientes)(/|$)~',$uri);
+                $read = $method==='GET' && !$delete && !preg_match('~/(modificar|pizarra|tela|descarga|pdf|reporte-inventario|reporte-clientes|mediciones-clientes)(/|$)~',$uri);
                 if (str_contains($uri,'/vista/')) $read = true;
                 foreach (['Admin','Colaborador','Visor',null,'Otro'] as $role) {
                     $req = Request::create('/prueba',$method);

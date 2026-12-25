@@ -62,7 +62,7 @@ class ReportesController extends Controller
         // Establecer el tamaño del papel y la orientación
         $dompdf->setPaper('A4', 'portrait');
 
-        $nombreArchivo = 'Reparacion_' . $reparacion->nombre_empresa;
+        $nombreArchivo = $reparacion->titulo ?? 'Reparación';
 
         // Renderizar el PDF
         $dompdf->render();
@@ -70,18 +70,7 @@ class ReportesController extends Controller
 
         $pdfContent = $dompdf->output();
 
-        // Guardar el PDF temporalmente en el servidor
-        $rutaArchivo = 'reportes/' . $nombreArchivo; // ruta en el nuevo sistema de archivos
-        Storage::disk('reportes')->put($nombreArchivo, $pdfContent);
-
-        // Construir la URL del archivo para descargar
-        $urlDescarga = url('storage/' . $rutaArchivo);
-
-        // Devolver la URL del archivo para descargar
-        return response()->json([
-            'download_url' => $urlDescarga,
-            'nombreArchivo' => $nombreArchivo,
-        ]);
+        return $this->enviarPdf($pdfContent, $nombreArchivo);
     }
 
     /**Funcion que genera el detalle del pedido */
@@ -129,14 +118,7 @@ class ReportesController extends Controller
             );
 
             // 6. Sanitizar nombre del archivo
-            $nombreEmpresa = str_replace(' ', '_', $encabezadoPedido->nombre_empresa);
-            $nombreArchivo = 'Detalle_pedido_' . $nombreEmpresa . '.pdf';
-            $rutaArchivo = 'reportes/' . $nombreArchivo;
-
-            // 7. Guardar el archivo
-            if (!Storage::disk('reportes')->put($nombreArchivo, $ordenPdf['pdf'])) {
-                throw new \RuntimeException('No se pudo guardar el PDF de la orden.');
-            }
+            $nombreArchivo = $encabezadoPedido->titulo ?? 'Pedido';
             if (app()->environment('local')) {
                 \Illuminate\Support\Facades\Log::info('Textech: PDF de orden generado', [
                     'filas' => $ordenPdf['filas'],
@@ -144,15 +126,7 @@ class ReportesController extends Controller
                     'pico_MiB' => round(memory_get_peak_usage(true) / 1048576, 1),
                 ]);
             }
-
-            // 8. Generar URL
-            $urlDescarga = url('storage/' . $rutaArchivo);
-
-            // 9. Retornar respuesta
-            return response()->json([
-                'download_url' => $urlDescarga,
-                'nombreArchivo' => $nombreArchivo,
-            ], 200);
+            return $this->enviarPdf($ordenPdf['pdf'], $nombreArchivo);
         } catch (\Exception $e) {
             Log::error("Error generando PDF de pedido $id_pedido: " . $e->getMessage());
             return response()->json(['error' => 'Error al generar el PDF'], 500);
@@ -211,7 +185,7 @@ class ReportesController extends Controller
             // Establecer el tamaño del papel y la orientación
             $dompdf->setPaper('A4', 'portrait');
 
-            $nombreArchivo = 'Pago_reparacion.pdf';
+            $nombreArchivo = 'Pago - '.($reparacion->titulo ?? 'Reparación');
 
             // Renderizar el PDF
             $dompdf->render();
@@ -220,18 +194,7 @@ class ReportesController extends Controller
 
             $pdfContent = $dompdf->output();
 
-            // Guardar el PDF temporalmente en el servidor
-            $rutaArchivo = 'reportes/' . $nombreArchivo; // ruta en el nuevo sistema de archivos
-            Storage::disk('reportes')->put($nombreArchivo, $pdfContent);
-
-            // Construir la URL del archivo para descargar
-            $urlDescarga = url('storage/' . $rutaArchivo);
-
-            // Devolver la URL del archivo para descargar
-            return response()->json([
-                'download_url' => $urlDescarga,
-                'nombreArchivo' => $nombreArchivo,
-            ], 200);
+            return $this->enviarPdf($pdfContent, $nombreArchivo);
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 422);
         }
@@ -289,7 +252,7 @@ class ReportesController extends Controller
         // Establecer el tamaño del papel y la orientación
         $dompdf->setPaper('A4', 'portrait');
 
-        $nombreArchivo = 'Pago_orden_pedido_' . $encabezadoPedido->nombre_empresa . '.pdf';
+        $nombreArchivo = 'Pago - '.($encabezadoPedido->titulo ?? 'Pedido');
 
         // Renderizar el PDF
         $dompdf->render();
@@ -297,18 +260,7 @@ class ReportesController extends Controller
 
         $pdfContent = $dompdf->output();
 
-        // Guardar el PDF temporalmente en el servidor
-        $rutaArchivo = 'reportes/' . $nombreArchivo; // ruta en el nuevo sistema de archivos
-        Storage::disk('reportes')->put($nombreArchivo, $pdfContent);
-
-        // Construir la URL del archivo para descargar
-        $urlDescarga = url('storage/' . $rutaArchivo);
-
-        // Devolver la URL del archivo para descargar
-        return response()->json([
-            'download_url' => $urlDescarga,
-            'nombreArchivo' => $nombreArchivo,
-        ]);
+        return $this->enviarPdf($pdfContent, $nombreArchivo);
     }
 
     /**Metodo para generar detalle de pago */
@@ -362,19 +314,8 @@ class ReportesController extends Controller
             // Obtener el contenido del PDF
             $pdfContent = $dompdf->output();
 
-            // Guardar el PDF temporalmente en el servidor
-            $nombreArchivo = 'clientes_reporte.pdf';
-            $rutaArchivo = 'reportes/' . $nombreArchivo; // ruta en el nuevo sistema de archivos
-            Storage::disk('reportes')->put($nombreArchivo, $pdfContent);
-
-            // Construir la URL del archivo para descargar
-            $urlDescarga = url('storage/' . $rutaArchivo);
-
-            // Devolver la URL del archivo para descargar
-            return response()->json([
-                'download_url' => $urlDescarga,
-                'nombreArchivo' => $nombreArchivo,
-            ]);
+            $nombreArchivo = 'Clientes';
+            return $this->enviarPdf($pdfContent, $nombreArchivo);
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()]);
         }
@@ -423,7 +364,7 @@ class ReportesController extends Controller
         // Establecer el tamaño del papel y la orientación
         $dompdf->setPaper('A4', 'landscape');
 
-        $nombreArchivo = $nombre_empresa . '_clientes_' . '.pdf';
+        $nombreArchivo = 'Mediciones - '.$nombre_empresa;
 
         // Renderizar el PDF
         $dompdf->render();
@@ -431,18 +372,7 @@ class ReportesController extends Controller
 
         $pdfContent = $dompdf->output();
 
-        // Guardar el PDF temporalmente en el servidor
-        $rutaArchivo = 'reportes/' . $nombreArchivo; // ruta en el nuevo sistema de archivos
-        Storage::disk('reportes')->put($nombreArchivo, $pdfContent);
-
-        // Construir la URL del archivo para descargar
-        $urlDescarga = url('storage/' . $rutaArchivo);
-
-        // Devolver la URL del archivo para descargar
-        return response()->json([
-            'download_url' => $urlDescarga,
-            'nombreArchivo' => $nombreArchivo,
-        ]);
+        return $this->enviarPdf($pdfContent, $nombreArchivo);
     }
 
     public function vistaMedidasClientes()
@@ -493,22 +423,11 @@ class ReportesController extends Controller
         $dompdf->render();
         \App\Services\EstiloPdfTextec::pie($dompdf);
 
-        $nombreArchivo = 'Inventario.pdf';
+        $nombreArchivo = 'Inventario';
 
         $pdfContent = $dompdf->output();
 
-        // Guardar el PDF temporalmente en el servidor
-        $rutaArchivo = 'reportes/' . $nombreArchivo; // ruta en el nuevo sistema de archivos
-        Storage::disk('reportes')->put($nombreArchivo, $pdfContent);
-
-        // Construir la URL del archivo para descargar
-        $urlDescarga = url('storage/' . $rutaArchivo);
-
-        // Devolver la URL del archivo para descargar
-        return response()->json([
-            'download_url' => $urlDescarga,
-            'nombreArchivo' => $nombreArchivo,
-        ]);
+        return $this->enviarPdf($pdfContent, $nombreArchivo);
     }
 
 
@@ -542,11 +461,7 @@ class ReportesController extends Controller
             $resultadoDB, (string) $fechaActual, public_path('Logojpg.jpg')
         );
 
-        $nombreArchivo = 'ReporteSaldosPendientes.pdf';
-        $rutaArchivo = 'reportes/' . $nombreArchivo;
-        if (!Storage::disk('reportes')->put($nombreArchivo, $reporte['pdf'])) {
-            throw new \RuntimeException('No se pudo guardar el PDF de saldos pendientes.');
-        }
+        $nombreArchivo = 'Saldos pendientes';
         if (app()->environment('local')) {
             \Illuminate\Support\Facades\Log::info('Textech: PDF de saldos generado', [
                 'filas' => $reporte['filas'],
@@ -554,12 +469,7 @@ class ReportesController extends Controller
                 'pico_MiB' => round(memory_get_peak_usage(true) / 1048576, 1),
             ]);
         }
-        $urlDescarga = url('storage/' . $rutaArchivo);
-
-        return response()->json([
-            'download_url' => $urlDescarga,
-            'nombreArchivo' => $nombreArchivo,
-        ]);
+        return $this->enviarPdf($reporte['pdf'], $nombreArchivo);
     }
 
     public function vistaSaldosPendientes()
@@ -614,22 +524,11 @@ class ReportesController extends Controller
         $dompdf->render();
         \App\Services\EstiloPdfTextec::pie($dompdf);
 
-        $nombreArchivo = 'ReporteMejoresProductos.pdf';
+        $nombreArchivo = 'Productos más vendidos';
 
         $pdfContent = $dompdf->output();
 
-        // Guardar el PDF temporalmente en el servidor
-        $rutaArchivo = 'reportes/' . $nombreArchivo; // ruta en el nuevo sistema de archivos
-        Storage::disk('reportes')->put($nombreArchivo, $pdfContent);
-
-        // Construir la URL del archivo para descargar
-        $urlDescarga = url('storage/' . $rutaArchivo);
-
-        // Devolver la URL del archivo para descargar
-        return response()->json([
-            'download_url' => $urlDescarga,
-            'nombreArchivo' => $nombreArchivo,
-        ]);
+        return $this->enviarPdf($pdfContent, $nombreArchivo);
     }
 
     public function vistaMejoresProductos()
@@ -708,22 +607,11 @@ class ReportesController extends Controller
         $dompdf->render();
         \App\Services\EstiloPdfTextec::pie($dompdf);
 
-        $nombreArchivo = 'ReporteVentas.pdf';
+        $nombreArchivo = 'Ventas';
 
         $pdfContent = $dompdf->output();
 
-        // Guardar el PDF temporalmente en el servidor
-        $rutaArchivo = 'reportes/' . $nombreArchivo; // ruta en el nuevo sistema de archivos
-        Storage::disk('reportes')->put($nombreArchivo, $pdfContent);
-
-        // Construir la URL del archivo para descargar
-        $urlDescarga = url('storage/' . $rutaArchivo);
-
-        // Devolver la URL del archivo para descargar
-        return response()->json([
-            'download_url' => $urlDescarga,
-            'nombreArchivo' => $nombreArchivo,
-        ]);
+        return $this->enviarPdf($pdfContent, $nombreArchivo);
     }
 
     public function vistaVentas()
@@ -767,4 +655,22 @@ class ReportesController extends Controller
             return $numero;
         }
     }
+
+    private function enviarPdf(string $contenido, string $nombre)
+    {
+        $titulo = preg_replace('/[^\p{L}\p{M}\p{N} ._()\-]+/u', ' ', $nombre) ?? '';
+        $titulo = trim(preg_replace('/ +/', ' ', $titulo), ' .');
+        $titulo = preg_replace('/(?:\.pdf)+$/i', '', $titulo);
+        $titulo = trim(mb_strcut($titulo, 0, 175, 'UTF-8'), ' .');
+        $archivo = 'Textec_'.($titulo === '' ? 'Documento' : $titulo).'.pdf';
+        $alternativo = preg_replace('/[^a-zA-Z0-9 ._()\-]/', '_', $archivo);
+        return response($contenido, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$alternativo.'"; filename*=UTF-8\'\''.rawurlencode($archivo),
+            'Access-Control-Expose-Headers' => 'Content-Disposition',
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
 }

@@ -690,22 +690,10 @@ class OrdenPedidoController extends Controller
 
         $archivos = $order->archivos ?? collect([]);
 
-        $rutasArchivos = $archivos->map(function ($archivo) {
-            // Reemplaza espacios por guiones bajos en la ruta del archivo
-            $rutaSanitizada = str_replace(' ', '_', $archivo->file_path);
-
-            // URL con la ruta modificada
-            $url = asset('storage/archivos/' . $rutaSanitizada);
-
-            // Nombre del archivo limpio (sin carpeta ni extensión si querés)
-            $nombreArchivo = basename($archivo->file_path);
-            $nombreSanitizado = str_replace(' ', '_', $nombreArchivo);
-
-            return [
-                'download_url' => $url,
-                'nombreArchivo' => $nombreSanitizado
-            ];
-        });
+        $rutasArchivos = $archivos->map(fn ($archivo) => [
+            'id' => $archivo->getKey(),
+            'nombreArchivo' => ArchivosController::etiqueta($archivo->file_path),
+        ]);
 
         return response()->json(["data" => $rutasArchivos, "status" => 200, "success" => true]);
     }

@@ -57,15 +57,13 @@ return [
         ],
         'reportes' => [
             'driver' => 'local',
-            'root' => storage_path('app/public/reportes'),
-            'url' => env('APP_URL') . '/storage/reportes',
-            'visibility' => 'public',
+            'root' => storage_path('app/private/reportes'),
+            'visibility' => 'private',
         ],
         'archivos' => [
             'driver' => 'local',
-            'root' => storage_path('app/public/archivos'),
-            'url' => env('APP_URL') . '/storage/archivos',
-            'visibility' => 'public',
+            'root' => storage_path('app/private/archivos'),
+            'visibility' => 'private',
         ],
 
     ],

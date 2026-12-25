@@ -2,72 +2,75 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Controller;
 use App\Models\Archivos;
+use App\Models\OrdenPedido;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use App\Http\Controllers\Controller;
-use App\Models\OrdenPedido;
+use Illuminate\Support\Str;
 
 class ArchivosController extends Controller
 {
     public function store(Request $request)
     {
-        // Validar la solicitud
         $request->validate([
-            'file' => 'required|mimes:pdf,xls,xlsx,doc,docx,png,jpg,heif,hevc|max:2048',
-            'order_id' => 'required|exists:orden_pedido,id',
+            'file' => 'required|file|mimes:pdf,xls,xlsx,doc,docx,png,jpg,jpeg,heif,hevc|max:2048',
+            'order_id' => 'required|integer|exists:orden_pedido,id',
         ]);
-
-        // Subir el archivo al disco 'archivos' con el mismo nombre original del archivo
         $file = $request->file('file');
-        $filename = $file->getClientOriginalName(); // Obtener el nombre original del archivo
-
-        // Reemplazar espacios por guiones bajos
-        $filename = str_replace(' ', '_', $filename);
-
-        $path = $file->storeAs('', $filename, 'archivos');
-
-        // Guardar la ruta del archivo y el ID de la orden en la base de datos
-        Archivos::create([
-            'order_id' => $request->order_id,
-            'file_path' => $path, // Guardar la ruta relativa devuelta por store
-        ]);
-
-        return response()->json(['message' => 'Archivo subido y almacenado con éxito.'], 201);
-    }
-
-
-    //Eliminar archivo de la base de datos y del servidor
-    public function delete($name){
-        // Buscar la entrada del archivo en la base de datos por su ruta
-        $archivo = Archivos::where('file_path', $name)->first();
-
-        if ($archivo) {
-            // Obtener la ruta del archivo en el sistema de archivos
-            $filePath = storage_path('app/public/archivos/' . $archivo->file_path);
-
-            // Verificar si el archivo existe en el sistema de archivos
-            if (file_exists($filePath)) {
-                // Intentar eliminar el archivo del sistema de archivos
-                if (unlink($filePath)) {
-                    // Eliminar la entrada correspondiente de la base de datos
-                    $archivo->delete();
-                    return response()->json(['message' => 'Archivo y entrada de base de datos eliminados con éxito.', 'status' => 200], 200);
-                } else {
-                    // Si la eliminación del archivo falla
-                    return response()->json(['message' => 'Error al eliminar el archivo del sistema de archivos.', 'status' => 500], 500);
-                }
-            } else {
-                // Si el archivo no existe en el sistema de archivos
-                // Eliminar la entrada correspondiente de la base de datos
-                $archivo->delete();
-                return response()->json(['message' => 'La entrada de la base de datos fue eliminada ya que el archivo no existe en el sistema de archivos.', 'status' => 200], 200);
-            }
-        } else {
-            // Si no se encuentra la entrada del archivo en la base de datos
-            return response()->json(['message' => 'La entrada del archivo no existe en la base de datos.' ,'status' => 404], 404);
+        $ext = strtolower($file->getClientOriginalExtension());
+        abort_unless(in_array($ext, ['pdf','xls','xlsx','doc','docx','png','jpg','jpeg','heif','hevc'],true),422);
+        $stem = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+        $label = substr(Str::slug($stem,'_') ?: 'adjunto',0,100);
+        $path = $file->storeAs('', 'tx_'.Str::uuid().'__'.$label.'.'.$ext, 'archivos');
+        abort_unless($path,500);
+        try {
+            Archivos::create(['order_id'=>$request->integer('order_id'),'file_path'=>$path]);
+        } catch (\Throwable $e) {
+            Storage::disk('archivos')->delete($path);
+            throw $e;
         }
+        return response()->json(['message'=>'Archivo guardado.'],201);
     }
 
+    public static function etiqueta(string $name): string
+    {
+        return preg_replace('/^tx_[0-9a-f-]{36}__/i','',basename($name));
+    }
 
+    private function ruta(Archivos $archivo): string
+    {
+        $name = (string)$archivo->file_path;
+        abort_if($name==='' || str_starts_with($name,'.') || basename($name)!==$name ||
+            str_contains($name,chr(92)) || preg_match('/[[:cntrl:]]/',$name),404);
+        $disk = Storage::disk('archivos');
+        $root = realpath($disk->path(''));
+        $file = $disk->path($name);
+        abort_unless($root && is_file($file) && !is_link($file) && dirname(realpath($file))===$root,404);
+        return $name;
+    }
+
+    public function descargar($orderId, $id)
+    {
+        $archivo = OrdenPedido::findOrFail($orderId)->archivos()->whereKey($id)->firstOrFail();
+        $name = $this->ruta($archivo);
+        $label = preg_replace('/[^A-Za-z0-9_.-]/','_',Str::ascii(self::etiqueta($name)));
+        return Storage::disk('archivos')->download($name, $label ?: 'adjunto', [
+            'Content-Type'=>'application/octet-stream',
+            'Cache-Control'=>'private, no-store, max-age=0',
+            'X-Content-Type-Options'=>'nosniff',
+        ]);
+    }
+
+    public function delete($id)
+    {
+        $archivo = Archivos::findOrFail($id);
+        $name = $this->ruta($archivo);
+        $shared = Archivos::where('file_path',$name)->where($archivo->getKeyName(),'<>',$archivo->getKey())->exists();
+        if (!$shared && !Storage::disk('archivos')->delete($name)) {
+            return response()->json(['message'=>'No se pudo eliminar el adjunto.'],500);
+        }
+        $archivo->delete();
+        return response()->json(['message'=>'Registro eliminado.','status'=>200]);
+    }
 }
